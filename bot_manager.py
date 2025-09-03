@@ -44,19 +44,21 @@ class BotManager:
         os.makedirs(temp_dir, exist_ok=True)
 
         with tempfile.NamedTemporaryFile(mode='wb', suffix='.mp3', delete=False, dir=temp_dir) as tmp_mp3_file:
-            await audio_file.download_to_drive(tmp_mp3_file.name)
+            file_name = tmp_mp3_file.name
 
-            try:
-                audio = AudioSegment.from_mp3(tmp_mp3_file.name)
-                waw_data = audio.export('fromat="wav').read()
-                waveform, sr = tf.audio.decode_wav(waw_data)
-                waveform = tf.squeeze(waveform, axis=-1)
-                scores, embedings, spectogram = self.model(waveform)
-                class_names = self.model.class_names
-                top1_indices = np.argsort(scores.numpy().mean(axis=0))[-1:][::-1]
-                await Update.message.reply_text(
-                    f'{[(class_names[i], scores.numpy().mean(axis=0)[i]) for i in top1_indices]}')
-            except Exception as e:
-                await update.message.reply_text(f'Ошибка: {e}')
+        await audio_file.download_to_drive(file_name)
+
+        try:
+            audio = AudioSegment.from_mp3(file_name)
+            waw_data = audio.export('format="wav').read()
+            waveform, sr = tf.audio.decode_wav(waw_data)
+            waveform = tf.squeeze(waveform, axis=-1)
+            scores, embedings, spectogram = self.model(waveform)
+            class_names = self.model.class_names
+            top1_indices = np.argsort(scores.numpy().mean(axis=0))[-1:][::-1]
+            await Update.message.reply_text(
+                f'{[(class_names[i], scores.numpy().mean(axis=0)[i]) for i in top1_indices]}')
+        except Exception as e:
+            await update.message.reply_text(f'Ошибка: {e}')
 
 
